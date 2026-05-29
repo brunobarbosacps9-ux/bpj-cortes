@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1008">
+<title>BPJ Cortes</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0f0a04;--bg2:#1a1008;--bg3:#251810;--card:#1e1208;
+  --amber:#e8960a;--amber2:#f5b830;--amber-dim:rgba(232,150,10,0.12);--amber-dim2:rgba(232,150,10,0.22);
+  --red:#c0392b;--red-dim:rgba(192,57,43,0.15);--green:#27ae60;--green-dim:rgba(39,174,96,0.15);
+  --blue:#2980b9;--blue-dim:rgba(41,128,185,0.15);
+  --text:#f5ede0;--text2:#b09070;--text3:#7a6050;
+  --border:rgba(232,150,10,0.18);--border2:rgba(232,150,10,0.35);
+  --radius:16px;--radius-sm:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden;}
+#app-wrap{display:flex;flex-direction:column;height:100vh;height:100dvh;}
+.screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow-y:auto;}
+.screen.hidden{display:none;}
+.login-logo{font-family:'Bebas Neue',sans-serif;font-size:48px;color:var(--amber2);letter-spacing:3px;margin-bottom:4px;}
+.login-sub{font-size:12px;color:var(--text3);margin-bottom:24px;letter-spacing:1px;}
+.login-card{width:100%;max-width:380px;background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:24px 20px;}
+.login-tabs{display:flex;margin-bottom:18px;border:1.5px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;}
+.login-tab{flex:1;padding:10px;text-align:center;font-size:13px;font-weight:500;cursor:pointer;color:var(--text3);background:transparent;border:none;font-family:'DM Sans',sans-serif;transition:all .2s;}
+.login-tab.active{background:var(--amber);color:#0f0a04;}
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.header-brand{display:flex;align-items:center;gap:9px;}
+.header-icon{width:33px;height:33px;background:var(--amber);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.header-title{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:1px;color:var(--amber2);line-height:1;}
+.header-user{font-size:10px;color:var(--text3);}
+.header-right{display:flex;align-items:center;gap:7px;}
+.btn-encerrar{background:var(--red-dim);border:1px solid var(--red);border-radius:99px;padding:5px 11px;color:#e74c3c;font-size:11px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.online-dot{width:7px;height:7px;border-radius:50%;background:#888;transition:background .3s;}
+.online-dot.on{background:var(--green);}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:90px;}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom);}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:9px 0 7px;gap:3px;cursor:pointer;color:var(--text3);font-size:10px;border:none;background:none;font-family:'DM Sans',sans-serif;}
+.nav-btn .ni{font-size:19px;}
+.nav-btn.active{color:var(--amber);}
+.page{display:none;}
+.page.active{display:block;}
+.sync-bar{background:var(--amber-dim);border-bottom:1px solid var(--border);padding:5px 14px;font-size:11px;color:var(--amber2);display:none;align-items:center;gap:6px;}
+.sync-bar.show{display:flex;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;animation:spin 1s linear infinite;}
+/* WIZARD */
+.wizard-wrap{padding:16px 13px;}
+.step-indicator{display:flex;gap:5px;margin-bottom:18px;}
+.step-dot{height:4px;border-radius:2px;flex:1;background:var(--bg3);transition:background .3s;}
+.step-dot.done{background:var(--amber);}
+.step-dot.active{background:var(--amber2);}
+.step{display:none;}
+.step.active{display:block;animation:fadeUp .22s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.step-title{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--amber2);letter-spacing:1px;margin-bottom:3px;}
+.step-hint{font-size:12px;color:var(--text3);margin-bottom:14px;}
+/* INPUTS */
+.ig{margin-bottom:11px;}
+.il{font-size:12px;color:var(--text3);margin-bottom:4px;display:block;}
+.if{width:100%;background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;color:var(--text);font-size:15px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;appearance:none;-webkit-appearance:none;}
+.if:focus{border-color:var(--amber);}
+.if::placeholder{color:var(--text3);}
+.if.erro{border-color:var(--red);}
+.if option{background:#1a1008;}
+.peso-big{font-size:40px;font-family:'Bebas Neue',sans-serif;color:var(--amber2);letter-spacing:2px;text-align:center;background:none;border:none;border-bottom:2px solid var(--border2);width:100%;outline:none;padding:7px 0;margin-bottom:5px;}
+.peso-unit{text-align:center;color:var(--text3);font-size:12px;margin-bottom:13px;}
+.field-hint{font-size:11px;color:var(--text3);margin-top:3px;}
+.field-err{font-size:11px;color:#e74c3c;margin-top:3px;display:none;}
+/* BOTÕES */
+.big-btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px;}
+.big-btn{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:13px 9px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif;}
+.big-btn .be{font-size:27px;}
+.big-btn .bl{font-size:13px;font-weight:500;color:var(--text2);}
+.big-btn.selected{border-color:var(--amber);background:var(--amber-dim2);}
+.big-btn.selected .bl{color:var(--amber2);}
+.big-btn:active{transform:scale(0.96);}
+.btn-primary{width:100%;background:var(--amber);color:#0f0a04;border:none;border-radius:var(--radius);padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;}
+.btn-primary:disabled{background:#555;color:#999;cursor:not-allowed;}
+.btn-secondary{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius);padding:13px 15px;color:var(--text2);font-size:14px;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.btn-save{flex:1;background:var(--green);color:#fff;border:none;border-radius:var(--radius);padding:14px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.btn-save:disabled{background:#3a5a3a;cursor:not-allowed;}
+.btn-link{background:none;border:none;color:var(--amber2);font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;text-decoration:underline;padding:0;}
+.btn-export{width:100%;background:var(--amber);color:#0f0a04;border:none;border-radius:var(--radius);padding:14px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:5px;}
+.nav-actions{display:flex;gap:9px;margin-top:8px;}
+.btn-mb{margin-bottom:9px;}
+/* CORTES */
+.corte-item{background:var(--card);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px;margin-bottom:8px;display:flex;align-items:center;gap:9px;}
+.ci-info{flex:1;}
+.ci-nome{font-size:14px;font-weight:500;color:var(--text);}
+.ci-det{font-size:12px;color:var(--text3);margin-top:2px;}
+.ci-del{background:none;border:none;color:var(--text3);font-size:17px;cursor:pointer;padding:3px;}
+.add-corte-form{background:var(--card);border:1.5px dashed var(--border2);border-radius:var(--radius);padding:12px;margin-bottom:12px;}
+.acr{display:grid;grid-template-columns:2fr 1fr 1fr;gap:7px;margin-bottom:9px;}
+.perdas-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;}
+.aprv-card{background:var(--amber-dim);border:1.5px solid var(--border2);border-radius:var(--radius);padding:12px;margin-bottom:12px;text-align:center;}
+.aprv-num{font-family:'Bebas Neue',sans-serif;font-size:44px;color:var(--amber2);line-height:1;}
+.aprv-label{font-size:12px;color:var(--text3);margin-top:2px;}
+.aprv-bar-wrap{height:5px;background:var(--bg3);border-radius:3px;margin-top:9px;overflow:hidden;}
+.aprv-bar-fill{height:100%;border-radius:3px;background:var(--amber);transition:width .4s;}
+.sep{border:none;border-top:1px solid var(--border);margin:12px 0;}
+.nf-card{background:var(--blue-dim);border:1.5px solid var(--blue);border-radius:var(--radius);padding:12px;margin-bottom:12px;}
+.nf-title{font-size:13px;font-weight:600;color:#5dade2;margin-bottom:9px;}
+/* REGISTROS */
+.list-wrap{padding:13px;}
+.metrics-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:13px;}
+.metric-tile{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 12px;}
+.mtval{font-family:'Bebas Neue',sans-serif;font-size:25px;color:var(--amber2);line-height:1;}
+.mtlabel{font-size:11px;color:var(--text3);margin-top:2px;}
+.reg-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:9px;}
+.reg-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px;}
+.reg-peca{font-size:14px;font-weight:600;color:var(--text);}
+.reg-data{font-size:11px;color:var(--text3);}
+.reg-meta{font-size:12px;color:var(--text3);margin-bottom:6px;}
+.reg-cortes{font-size:13px;color:var(--text2);margin-bottom:7px;line-height:1.5;}
+.tags{display:flex;flex-wrap:wrap;gap:4px;}
+.tag{font-size:11px;font-weight:500;padding:2px 8px;border-radius:99px;}
+.tag-animal{background:var(--amber-dim2);color:var(--amber2);}
+.tag-dest{background:var(--green-dim);color:#5dda8a;}
+.tag-aprv{background:rgba(255,255,255,0.06);color:var(--text2);}
+.tag-nf{background:var(--blue-dim);color:#5dade2;}
+.empty{text-align:center;padding:32px 18px;color:var(--text3);}
+.empty-icon{font-size:40px;margin-bottom:9px;}
+/* ADMIN */
+.admin-wrap{padding:13px;}
+.admin-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;}
+.admin-section-title{font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--amber2);margin-bottom:12px;letter-spacing:.5px;display:flex;align-items:center;gap:7px;}
+.func-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);}
+.func-row:last-child{border-bottom:none;}
+.func-info .fname{font-size:14px;font-weight:500;color:var(--text);}
+.func-info .frole{font-size:11px;color:var(--text3);margin-top:1px;}
+.func-actions{display:flex;gap:5px;}
+.btn-icon{background:none;border:none;font-size:16px;cursor:pointer;padding:3px;line-height:1;}
+.role-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px;}
+.role-admin{background:var(--amber-dim2);color:var(--amber2);}
+.role-func{background:rgba(255,255,255,0.07);color:var(--text3);}
+.colab-stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:10px;}
+.csc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;}
+.csc-name{font-size:14px;font-weight:600;color:var(--text);}
+.csc-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:6px;}
+.csc-stat{text-align:center;}
+.csc-stat-val{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--amber2);}
+.csc-stat-label{font-size:10px;color:var(--text3);}
+.csc-bar-wrap{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;}
+.csc-bar-fill{height:100%;border-radius:3px;background:var(--amber);}
+.rel-kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:13px;}
+.rel-kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px;text-align:center;}
+.rel-kpi-val{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--amber2);line-height:1;}
+.rel-kpi-label{font-size:11px;color:var(--text3);margin-top:3px;}
+.animal-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);}
+.animal-row:last-child{border-bottom:none;}
+.pendente-card{background:var(--blue-dim);border:1.5px solid var(--blue);border-radius:var(--radius);padding:12px;margin-bottom:9px;}
+.pendente-nome{font-size:15px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.pendente-sub{font-size:12px;color:var(--text3);margin-bottom:8px;line-height:1.6;}
+.pendente-actions{display:flex;gap:7px;}
+.btn-aprovar{flex:1;background:var(--green);color:#fff;border:none;border-radius:var(--radius-sm);padding:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.btn-rejeitar{flex:1;background:var(--red-dim);border:1px solid var(--red);color:#e74c3c;border-radius:var(--radius-sm);padding:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;}
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:500;display:flex;align-items:flex-end;justify-content:center;}
+.modal-overlay.hidden{display:none;}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;padding:20px 17px;width:100%;max-width:480px;animation:slideUp .25s ease;max-height:90vh;overflow-y:auto;}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--amber2);margin-bottom:14px;letter-spacing:.5px;}
+.modal-actions{display:flex;gap:9px;margin-top:14px;}
+/* TOAST */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;padding:10px 18px;border-radius:99px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:all .3s;white-space:nowrap;z-index:9999;max-width:90vw;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.error{background:var(--red);}
+.toast.info{background:var(--blue);}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div class="screen" id="login-screen">
+  <div class="login-logo">🥩 BPJ</div>
+  <div class="login-sub">BPJ · CONTROLE DE CORTES</div>
+  <div class="login-card">
+    <div class="login-tabs">
+      <button class="login-tab active" onclick="showLoginTab('login')">Entrar</button>
+      <button class="login-tab" onclick="showLoginTab('cadastro')">Solicitar acesso</button>
+      <button class="login-tab" onclick="showLoginTab('senha')">Esqueci a senha</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="form-login">
+      <div class="ig"><label class="il">Usuário</label><input class="if" id="l-user" placeholder="seu.usuario" autocapitalize="none"></div>
+      <div class="ig"><label class="il">Senha</label><input class="if" id="l-pass" type="password" placeholder="••••••••" inputmode="numeric"></div>
+      <div style="height:4px"></div>
+      <button class="btn-primary" id="btn-login" onclick="doLogin()">Entrar →</button>
+      <div id="login-err" style="color:#e74c3c;font-size:13px;text-align:center;margin-top:9px;display:none;"></div>
+      <div id="login-info" style="color:var(--amber2);font-size:12px;text-align:center;margin-top:7px;display:none;"></div>
+    </div>
+
+    <!-- CADASTRO -->
+    <div id="form-cadastro" style="display:none;">
+      <div class="ig">
+        <label class="il">Nome completo</label>
+        <input class="if" id="c-nome" placeholder="Seu nome completo">
+      </div>
+      <div class="ig">
+        <label class="il">Cargo</label>
+        <input class="if" id="c-cargo" placeholder="Ex: Açougueiro, Auxiliar...">
+      </div>
+      <div class="ig">
+        <label class="il">Nº de Vínculo</label>
+        <input class="if" id="c-vinculo" placeholder="Ex: 00123" inputmode="numeric">
+      </div>
+      <div class="ig">
+        <label class="il">WhatsApp (com DDD)</label>
+        <input class="if" id="c-whatsapp" placeholder="Ex: 31999998888" inputmode="numeric">
+        <div class="field-hint">Usado para recuperação de senha</div>
+      </div>
+      <div class="ig">
+        <label class="il">Usuário desejado</label>
+        <input class="if" id="c-user" placeholder="ex: joao.silva" autocapitalize="none">
+      </div>
+      <div class="ig">
+        <label class="il">Senha (somente números, mín. 6 dígitos)</label>
+        <input class="if" id="c-pass" type="password" placeholder="Ex: 847291" inputmode="numeric" maxlength="10">
+        <div class="field-err" id="err-pass">Senha inválida</div>
+        <div class="field-hint">Não use sequências como 123456, 111111</div>
+      </div>
+      <div class="ig">
+        <label class="il">Confirmar senha</label>
+        <input class="if" id="c-pass2" type="password" placeholder="Repita a senha" inputmode="numeric" maxlength="10">
+        <div class="field-err" id="err-pass2">As senhas não coincidem</div>
+      </div>
+      <div style="height:4px"></div>
+      <button class="btn-primary" id="btn-cadastro" onclick="solicitarCadastro()">Solicitar acesso →</button>
+      <div id="cad-msg" style="font-size:13px;text-align:center;margin-top:9px;display:none;line-height:1.5;"></div>
+    </div>
+
+    <!-- RECUPERAR SENHA -->
+    <div id="form-senha" style="display:none;">
+      <div style="font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.6;">
+        Digite seu usuário. Uma senha temporária será gerada e o WhatsApp abrirá automaticamente para você receber.
+      </div>
+      <div class="ig">
+        <label class="il">Usuário</label>
+        <input class="if" id="s-user" placeholder="seu.usuario" autocapitalize="none">
+      </div>
+      <button class="btn-primary" id="btn-senha" onclick="recuperarSenha()">
+        <span>📱</span> Receber senha no WhatsApp
+      </button>
+      <div id="senha-msg" style="font-size:13px;text-align:center;margin-top:9px;display:none;line-height:1.5;padding:12px;background:var(--card);border-radius:var(--radius-sm);border:1px solid var(--border);"></div>
+    </div>
+  </div>
+  <div style="margin-top:18px;font-size:11px;color:var(--text3);text-align:center;">Versão 4.0 · BPJ Restaurante · ☁️ Google Sheets</div>
+</div>
+
+<!-- ══ TROCAR SENHA (primeira vez) ══ -->
+<div class="screen hidden" id="trocar-senha-screen">
+  <div class="login-logo" style="font-size:38px;">🔑 BPJ</div>
+  <div class="login-sub" style="margin-bottom:20px;">Crie sua nova senha</div>
+  <div class="login-card">
+    <div style="font-size:13px;color:var(--amber2);margin-bottom:16px;line-height:1.6;text-align:center;">
+      Por segurança, você precisa criar uma nova senha antes de continuar.
+    </div>
+    <div class="ig">
+      <label class="il">Nova senha (somente números, mín. 6 dígitos)</label>
+      <input class="if" id="ns-nova" type="password" placeholder="Ex: 847291" inputmode="numeric" maxlength="10">
+      <div class="field-err" id="err-ns">Senha inválida</div>
+      <div class="field-hint">Não use sequências como 123456, 111111</div>
+    </div>
+    <div class="ig">
+      <label class="il">Confirmar nova senha</label>
+      <input class="if" id="ns-conf" type="password" placeholder="Repita a senha" inputmode="numeric" maxlength="10">
+      <div class="field-err" id="err-ns2">As senhas não coincidem</div>
+    </div>
+    <button class="btn-primary" id="btn-ns" onclick="confirmarTrocaSenha()">Salvar nova senha →</button>
+    <div id="ns-msg" style="font-size:13px;text-align:center;margin-top:9px;display:none;"></div>
+  </div>
+</div>
+
+<!-- ══ APP PRINCIPAL ══ -->
+<div id="app-wrap" style="display:none;">
+  <div class="header">
+    <div class="header-brand">
+      <div class="header-icon">🥩</div>
+      <div>
+        <div class="header-title">BPJ Cortes</div>
+        <div class="header-user" id="header-user">—</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="online-dot" id="online-dot"></div>
+      <span id="status-lbl" style="font-size:10px;color:var(--text3);">—</span>
+      <button class="btn-encerrar" onclick="confirmarEncerrar()">⏹ Sair</button>
+    </div>
+  </div>
+  <div class="sync-bar" id="sync-bar"><span class="spin">⟳</span><span id="sync-msg">Sincronizando...</span></div>
+  <div class="content">
+
+    <!-- NOVO REGISTRO -->
+    <div class="page active" id="page-novo">
+      <div class="wizard-wrap">
+        <div class="step-indicator">
+          <div class="step-dot active" id="dot-0"></div><div class="step-dot" id="dot-1"></div>
+          <div class="step-dot" id="dot-2"></div><div class="step-dot" id="dot-3"></div><div class="step-dot" id="dot-4"></div>
+        </div>
+        <div class="step active" id="step-0">
+          <div class="step-title">Qual o animal?</div>
+          <div class="step-hint">Toque para selecionar</div>
+          <div class="big-btn-grid">
+            <div class="big-btn" id="btn-boi" onclick="selectAnimal('Boi')"><span class="be">🐂</span><span class="bl">Boi</span></div>
+            <div class="big-btn" id="btn-cordeiro" onclick="selectAnimal('Cordeiro')"><span class="be">🐑</span><span class="bl">Cordeiro</span></div>
+            <div class="big-btn" id="btn-frango" onclick="selectAnimal('Frango')"><span class="be">🐔</span><span class="bl">Frango</span></div>
+            <div class="big-btn" id="btn-peixe" onclick="selectAnimal('Peixe')"><span class="be">🐟</span><span class="bl">Peixe</span></div>
+          </div>
+          <button class="btn-primary" onclick="nextStep(1)">Próximo →</button>
+        </div>
+        <div class="step" id="step-1">
+          <div class="step-title">A peça</div><div class="step-hint">Nome, peso e destino</div>
+          <div class="ig">
+            <label class="il">Selecione a peça</label>
+            <div class="big-btn-grid" id="pecas-grid">
+              <div class="big-btn" onclick="selecionarPeca('Filé de Costela',this)"><span class="be">🥩</span><span class="bl">Filé de Costela</span></div>
+              <div class="big-btn" onclick="selecionarPeca('Contra Filé',this)"><span class="be">🥩</span><span class="bl">Contra Filé</span></div>
+              <div class="big-btn" onclick="selecionarPeca('Shoulder',this)"><span class="be">🍖</span><span class="bl">Shoulder</span></div>
+              <div class="big-btn" onclick="selecionarPeca('Picanha',this)"><span class="be">🥩</span><span class="bl">Picanha</span></div>
+              <div class="big-btn" onclick="selecionarPeca('Pirarucu',this)"><span class="be">🐟</span><span class="bl">Pirarucu</span></div>
+              <div class="big-btn" onclick="selecionarPeca('Fralda',this)"><span class="be">🥩</span><span class="bl">Fralda</span></div>
+              <div class="big-btn" onclick="selecionarPeca('Alcatra',this)"><span class="be">🥩</span><span class="bl">Alcatra</span></div>
+              <div class="big-btn" onclick="selecionarPeca('Maminha',this)"><span class="be">🥩</span><span class="bl">Maminha</span></div>
+              <div class="big-btn" onclick="selecionarPeca('Carré de Cordeiro',this)"><span class="be">🐑</span><span class="bl">Carré de Cordeiro</span></div>
+              <div class="big-btn" onclick="selecionarPeca('Camarão',this)"><span class="be">🦐</span><span class="bl">Camarão</span></div>
+            </div>
+            <input class="if" id="nome-peca" placeholder="Ou digite outro nome..." style="margin-top:8px;">
+          </div>
+          <label class="il">Peso bruto (kg)</label>
+          <input type="number" class="peso-big" id="peso-bruto" placeholder="0.000" step="0.001" inputmode="decimal" oninput="calcAprv()">
+          <div class="peso-unit">quilogramas — peso da peça inteira</div>
+          <div class="ig">
+            <label class="il">Destino</label>
+            <div class="big-btn-grid" id="destino-grid">
+              <div class="big-btn" onclick="selecionarDestino('Parrila',this)"><span class="be">🔥</span><span class="bl">Parrila</span></div>
+              <div class="big-btn" onclick="selecionarDestino('Congelamento',this)"><span class="be">❄️</span><span class="bl">Congelamento</span></div>
+            </div>
+            <input type="hidden" id="destino">
+          </div>
+          <div class="nav-actions">
+            <button class="btn-secondary" onclick="nextStep(0)">← Voltar</button>
+            <button class="btn-primary" onclick="nextStep(2)">Próximo →</button>
+          </div>
+        </div>
+        <div class="step" id="step-2">
+          <div class="step-title">Nota Fiscal</div><div class="step-hint">Dados da NF (opcional)</div>
+          <div class="nf-card">
+            <div class="nf-title">📄 Nota Fiscal</div>
+            <div class="ig"><label class="il">Número da NF</label><input class="if" id="nf-numero" placeholder="Ex: 012345" inputmode="numeric"></div>
+            <div class="ig"><label class="il">Fornecedor</label><input class="if" id="nf-fornecedor" placeholder="Ex: Frigorífico..."></div>
+          </div>
+          <div class="nav-actions">
+            <button class="btn-secondary" onclick="nextStep(1)">← Voltar</button>
+            <button class="btn-primary" onclick="nextStep(3)">Próximo →</button>
+          </div>
+        </div>
+        <div class="step" id="step-3">
+          <div class="step-title">Cortes e Perdas</div><div class="step-hint">Registre cada corte</div>
+          <div id="cortes-lista"></div>
+          <div class="add-corte-form">
+            <div class="acr">
+              <div><div class="il">Tipo de corte</div><input class="if" id="c-tipo" placeholder="Ex: Alcatra..." style="padding:9px 10px;font-size:13px;"></div>
+              <div><div class="il">Peso (kg)</div><input type="number" class="if" id="c-peso" placeholder="0.00" step="0.01" inputmode="decimal" style="padding:9px 7px;font-size:13px;"></div>
+              <div><div class="il">Qtd</div><input type="number" class="if" id="c-qtd" placeholder="1" min="1" inputmode="numeric" style="padding:9px 7px;font-size:13px;"></div>
+            </div>
+            <button class="btn-primary" style="padding:10px;font-size:13px;" onclick="addCorte()">+ Adicionar corte</button>
+          </div>
+          <hr class="sep">
+          <div class="step-hint" style="margin-bottom:8px;">Perdas / Aparas</div>
+          <div class="perdas-grid">
+            <div><div class="il">Osso (kg)</div><input type="number" class="if" id="perda-osso" placeholder="0.00" step="0.01" inputmode="decimal" style="padding:10px 7px;font-size:14px;" oninput="calcAprv()"></div>
+            <div><div class="il">Gordura (kg)</div><input type="number" class="if" id="perda-gord" placeholder="0.00" step="0.01" inputmode="decimal" style="padding:10px 7px;font-size:14px;" oninput="calcAprv()"></div>
+            <div><div class="il">Outros (kg)</div><input type="number" class="if" id="perda-out" placeholder="0.00" step="0.01" inputmode="decimal" style="padding:10px 7px;font-size:14px;" oninput="calcAprv()"></div>
+          </div>
+          <div style="height:10px"></div>
+          <div class="aprv-card" id="aprv-card" style="display:none;">
+            <div class="aprv-num" id="aprv-num">0%</div>
+            <div class="aprv-label">aproveitamento da peça</div>
+            <div class="aprv-bar-wrap"><div class="aprv-bar-fill" id="aprv-fill" style="width:0%"></div></div>
+          </div>
+          <div class="ig"><label class="il">Observações (opcional)</label>
+            <textarea class="if" id="obs" rows="2" placeholder="Condição, temperatura, etc..." style="resize:none;line-height:1.5;"></textarea>
+          </div>
+          <div class="nav-actions">
+            <button class="btn-secondary" onclick="nextStep(2)">← Voltar</button>
+            <button class="btn-save" id="btn-salvar" onclick="salvar()">✓ Salvar na Nuvem</button>
+          </div>
+        </div>
+        <div class="step" id="step-4">
+          <div style="text-align:center;padding:22px 0;">
+            <div style="font-size:56px;margin-bottom:11px;">✅</div>
+            <div class="step-title" style="text-align:center;">Registrado!</div>
+            <div class="step-hint" style="text-align:center;margin-bottom:5px;" id="salvo-status">Salvo na nuvem ☁️</div>
+            <div id="resumo-salvo" style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:left;margin-bottom:16px;font-size:13px;color:var(--text2);line-height:1.9;"></div>
+            <button class="btn-primary btn-mb" onclick="novoRegistro()">Novo registro ➕</button>
+            <button class="btn-secondary" style="width:100%;text-align:center;" onclick="showPage('registros')">Ver registros 📋</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGISTROS -->
+    <div class="page" id="page-registros">
+      <div class="list-wrap">
+        <div class="metrics-row">
+          <div class="metric-tile"><div class="mtval" id="m-hoje">0</div><div class="mtlabel">registros hoje</div></div>
+          <div class="metric-tile"><div class="mtval" id="m-total">0</div><div class="mtlabel">total de peças</div></div>
+          <div class="metric-tile"><div class="mtval" id="m-peso">0</div><div class="mtlabel">kg total bruto</div></div>
+          <div class="metric-tile"><div class="mtval" id="m-aprv">—</div><div class="mtlabel">aproveit. médio</div></div>
+        </div>
+        <div style="display:flex;gap:7px;margin-bottom:10px;">
+          <select class="if" id="f-animal" onchange="renderLista()" style="padding:9px 10px;font-size:13px;flex:1;">
+            <option value="">Todos</option><option>Boi</option><option>Cordeiro</option><option>Frango</option><option>Peixe</option>
+          </select>
+          <input type="date" class="if" id="f-data" onchange="renderLista()" style="padding:9px 10px;font-size:13px;flex:1;">
+        </div>
+        <div id="lista-registros"></div>
+      </div>
+    </div>
+
+    <!-- RELATÓRIO -->
+    <div class="page" id="page-relatorio">
+      <div class="admin-wrap">
+        <div class="admin-section">
+          <div class="admin-section-title">📊 Visão Geral</div>
+          <div style="display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap;">
+            <input type="date" class="if" id="rel-ini" style="flex:1;min-width:130px;padding:9px 10px;font-size:13px;">
+            <input type="date" class="if" id="rel-fim" style="flex:1;min-width:130px;padding:9px 10px;font-size:13px;">
+          </div>
+          <select class="if" id="rel-colab" style="margin-bottom:10px;padding:9px 10px;font-size:13px;">
+            <option value="">Todos colaboradores</option>
+          </select>
+          <button class="btn-primary" style="margin-bottom:12px;" onclick="carregarRelatorio()">🔄 Atualizar relatório</button>
+          <div class="rel-kpi-grid">
+            <div class="rel-kpi"><div class="rel-kpi-val" id="kpi-total">—</div><div class="rel-kpi-label">Total registros</div></div>
+            <div class="rel-kpi"><div class="rel-kpi-val" id="kpi-peso">—</div><div class="rel-kpi-label">kg processados</div></div>
+            <div class="rel-kpi"><div class="rel-kpi-val" id="kpi-aprv">—</div><div class="rel-kpi-label">Aproveit. médio</div></div>
+            <div class="rel-kpi"><div class="rel-kpi-val" id="kpi-cortes">—</div><div class="rel-kpi-label">Cortes gerados</div></div>
+          </div>
+        </div>
+        <div class="admin-section" id="rel-animais-sec" style="display:none;">
+          <div class="admin-section-title">🐂 Por Animal</div>
+          <div id="rel-animais"></div>
+        </div>
+        <div class="admin-section" id="rel-colab-sec" style="display:none;">
+          <div class="admin-section-title">👥 Por Colaborador</div>
+          <div id="rel-colabs"></div>
+        </div>
+        <button class="btn-export" onclick="exportarRelatorio()">📥 Exportar Excel completo</button>
+
+        <!-- PENDENTES -->
+        <div class="admin-section" id="sec-pendentes" style="display:none;margin-top:12px;">
+          <div class="admin-section-title">⏳ Cadastros Pendentes</div>
+          <div id="lista-pendentes"><div class="empty"><div class="empty-icon">✅</div>Nenhum pendente</div></div>
+          <button class="btn-primary" style="margin-top:9px;" onclick="carregarPendentes()">🔄 Atualizar</button>
+        </div>
+
+        <!-- FUNCIONÁRIOS -->
+        <div class="admin-section" id="sec-funcionarios" style="display:none;margin-top:12px;">
+          <div class="admin-section-title">👥 Funcionários</div>
+          <div id="func-lista"></div>
+          <div style="margin-top:10px;"><button class="btn-primary" onclick="abrirModalFunc(null)">+ Cadastrar funcionário</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nav-novo" onclick="showPage('novo')"><span class="ni">➕</span><span>Novo</span></button>
+    <button class="nav-btn" id="nav-registros" onclick="showPage('registros')"><span class="ni">📋</span><span>Registros</span></button>
+    <button class="nav-btn" id="nav-relatorio" onclick="showPage('relatorio')"><span class="ni">📊</span><span>Relatório</span></button>
+  </div>
+</div>
+
+<!-- MODAL FUNCIONÁRIO -->
+<div class="modal-overlay hidden" id="modal-func">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-func-title">Cadastrar Funcionário</div>
+    <div class="ig"><label class="il">Nome completo</label><input class="if" id="mf-nome" placeholder="Nome"></div>
+    <div class="ig"><label class="il">Cargo</label><input class="if" id="mf-cargo" placeholder="Ex: Açougueiro"></div>
+    <div class="ig"><label class="il">Nº Vínculo</label><input class="if" id="mf-vinculo" placeholder="Ex: 00123" inputmode="numeric"></div>
+    <div class="ig"><label class="il">WhatsApp</label><input class="if" id="mf-whatsapp" placeholder="Ex: 31999998888" inputmode="numeric"></div>
+    <div class="ig"><label class="il">Usuário</label><input class="if" id="mf-user" placeholder="ex: joao.silva" autocapitalize="none"></div>
+    <div class="ig"><label class="il">Senha (numérica)</label><input class="if" id="mf-pass" type="password" placeholder="Mín. 6 números" inputmode="numeric" maxlength="10"></div>
+    <div class="ig"><label class="il">Perfil</label>
+      <select class="if" id="mf-role">
+        <option value="funcionario">Funcionário</option>
+        <option value="gerente">Gerente (acesso admin)</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="fecharModal('modal-func')">Cancelar</button>
+      <button class="btn-primary" onclick="salvarFunc()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ENCERRAR -->
+<div class="modal-overlay hidden" id="modal-encerrar">
+  <div class="modal-box">
+    <div class="modal-title">⏹ Encerrar turno?</div>
+    <div style="font-size:13px;color:var(--text2);line-height:1.6;">Seus registros foram salvos na nuvem.</div>
+    <div id="resumo-turno" style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-top:10px;font-size:13px;color:var(--text2);line-height:1.8;"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="fecharModal('modal-encerrar')">Continuar</button>
+      <button style="flex:1;background:var(--red);color:#fff;border:none;border-radius:var(--radius);padding:14px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;" onclick="encerrarTurno()">Encerrar e Sair</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbwJiq0F_ysBSaBhBgHbD6b915qjwUitsELfr8MXveQkoPm_V9Y55_vk4INgTVWOY3ws_w/exec';
+var SECRET = 'BPJ2026@secret';
+
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+
+var OWNER={id:0,nome:'Bruno Barbosa',user:'bruno.barbosa',pass:'414922@Bruno',role:'proprietario',trocarSenha:'nao'};
+var usuarios=ld('bpj_u',[{id:1,nome:'Administrador',user:'admin',pass:'admin123',role:'gerente',trocarSenha:'nao'}]);
+var registros=ld('bpj_r',[]);
+var relDados=null, currentUser=null, currentStep=0, tempCortes=[], editFuncId=null, form={}, isOnline=false, toastTmr=null;
+
+// ── VALIDAÇÃO SENHA ──
+function validarSenha(s) {
+  if(!/^\d+$/.test(s)) return 'A senha deve conter apenas números.';
+  if(s.length < 6) return 'A senha deve ter no mínimo 6 dígitos.';
+  var seqs=['0123','1234','2345','3456','4567','5678','6789','7890','9876','8765','7654','6543','5432','4321','3210','0000','1111','2222','3333','4444','5555','6666','7777','8888','9999'];
+  for(var i=0;i<seqs.length;i++) if(s.indexOf(seqs[i])!==-1) return 'Não use sequências como 123456 ou 111111.';
+  return null;
+}
+
+// ── API ──
+async function apiCall(acao,extra){
+  try{var res=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({secret:SECRET,acao:acao},extra||{}))});return await res.json();}
+  catch(e){return{ok:false,erro:'Sem conexão'};}
+}
+function showSync(m){document.getElementById('sync-msg').textContent=m;document.getElementById('sync-bar').classList.add('show');}
+function hideSync(){document.getElementById('sync-bar').classList.remove('show');}
+function setOnline(v){isOnline=v;var d=document.getElementById('online-dot'),l=document.getElementById('status-lbl');if(d){d.className='online-dot'+(v?' on':'');l.textContent=v?'Online':'Offline';}}
+
+// ── LOGIN TABS ──
+function showLoginTab(t){
+  ['login','cadastro','senha'].forEach(function(x){
+    document.getElementById('form-'+x).style.display=x===t?'block':'none';
+  });
+  document.querySelectorAll('.login-tab').forEach(function(b,i){
+    b.classList.toggle('active',['login','cadastro','senha'][i]===t);
+  });
+}
+
+// ── VALIDAÇÃO FORMULÁRIO CADASTRO ──
+function validarFormCadastro(){
+  var ok=true;
+  var pass=document.getElementById('c-pass').value;
+  var pass2=document.getElementById('c-pass2').value;
+  var errPass=document.getElementById('err-pass');
+  var errPass2=document.getElementById('err-pass2');
+  errPass.style.display='none';errPass2.style.display='none';
+  document.getElementById('c-pass').classList.remove('erro');
+  document.getElementById('c-pass2').classList.remove('erro');
+  var senhaErro=validarSenha(pass);
+  if(senhaErro){errPass.textContent=senhaErro;errPass.style.display='block';document.getElementById('c-pass').classList.add('erro');ok=false;}
+  if(pass!==pass2){errPass2.style.display='block';document.getElementById('c-pass2').classList.add('erro');ok=false;}
+  return ok;
+}
+
+// ── SOLICITAR CADASTRO ──
+async function solicitarCadastro(){
+  var nome=document.getElementById('c-nome').value.trim();
+  var cargo=document.getElementById('c-cargo').value.trim();
+  var vinculo=document.getElementById('c-vinculo').value.trim();
+  var whatsapp=document.getElementById('c-whatsapp').value.replace(/\D/g,'');
+  var user=document.getElementById('c-user').value.trim().toLowerCase();
+  var pass=document.getElementById('c-pass').value;
+  var msg=document.getElementById('cad-msg');
+  if(!nome||!cargo||!vinculo||!whatsapp||!user){msg.style.display='block';msg.style.color='#e74c3c';msg.textContent='Por favor, preencha todos os campos!';return;}
+  if(!validarFormCadastro())return;
+  var btn=document.getElementById('btn-cadastro');
+  btn.disabled=true;btn.textContent='Enviando...';
+  var r=await apiCall('solicitarCadastro',{dados:{nome:nome,cargo:cargo,nrVinculo:vinculo,whatsapp:whatsapp,user:user,pass:pass}});
+  btn.disabled=false;btn.textContent='Solicitar acesso →';
+  msg.style.display='block';
+  if(r.ok){
+    msg.style.color='var(--amber2)';
+    msg.textContent='✅ Solicitação enviada com sucesso! O gestor receberá um email para aprovar seu acesso. Aguarde.';
+    ['c-nome','c-cargo','c-vinculo','c-whatsapp','c-user','c-pass','c-pass2'].forEach(function(id){document.getElementById(id).value='';});
+  } else {msg.style.color='#e74c3c';msg.textContent='❌ '+(r.erro||'Erro ao enviar');}
+}
+
+// ── RECUPERAR SENHA ──
+async function recuperarSenha(){
+  var user=document.getElementById('s-user').value.trim().toLowerCase();
+  var msg=document.getElementById('senha-msg');
+  if(!user){msg.style.display='block';msg.style.color='#e74c3c';msg.textContent='Digite seu usuário.';return;}
+  var btn=document.getElementById('btn-senha');
+  btn.disabled=true;btn.innerHTML='<span class="spin">⟳</span> Gerando senha...';
+  var r=await apiCall('recuperarSenha',{user:user});
+  btn.disabled=false;btn.innerHTML='<span>📱</span> Receber senha no WhatsApp';
+  msg.style.display='block';
+  if(r.ok){
+    // Abre WhatsApp direto com a mensagem contendo a senha
+    var wpp=r.whatsapp.replace(/\D/g,'');
+    var nome=r.nome||'';
+    var senha=r.senhaTmp||'';
+    var texto='Olá '+nome+'! Sua senha temporária no *BPJ Cortes* é: *'+senha+'*\n\nAo entrar no sistema, você será obrigado a criar uma nova senha.';
+    var url='https://wa.me/55'+wpp+'?text='+encodeURIComponent(texto);
+    msg.style.color='var(--amber2)';
+    msg.innerHTML='✅ Senha gerada! O WhatsApp abrirá agora.<br><br><a href="'+url+'" target="_blank" style="display:inline-block;background:#25D366;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;">📱 Abrir WhatsApp</a><br><span style="font-size:11px;color:var(--text3);margin-top:8px;display:block;">Não abriu? Toque no botão acima.</span>';
+    // Tenta abrir automaticamente
+    setTimeout(function(){ window.open(url,'_blank'); }, 400);
+  } else {
+    msg.style.color='#e74c3c';
+    msg.textContent='❌ '+(r.erro||'Erro');
+  }
+}
+
+// ── LOGIN ──
+async function doLogin(){
+  var u=document.getElementById('l-user').value.trim().toLowerCase();
+  var p=document.getElementById('l-pass').value;
+  var btn=document.getElementById('btn-login');
+  var info=document.getElementById('login-info');
+  btn.disabled=true;btn.textContent='Conectando...';
+  info.style.display='block';info.textContent='⟳ Sincronizando usuários...';
+  var r=await apiCall('listarUsuarios');
+  if(r.ok&&r.dados&&r.dados.length>0){usuarios=r.dados;sv('bpj_u',usuarios);setOnline(true);}else setOnline(false);
+  btn.disabled=false;btn.textContent='Entrar →';info.style.display='none';
+  var found=null;
+  if(u===OWNER.user.toLowerCase()&&p===OWNER.pass)found=OWNER;
+  else found=usuarios.find(function(x){return x.user.toLowerCase()===u&&String(x.pass)===String(p);});
+  if(!found){document.getElementById('login-err').style.display='block';document.getElementById('login-err').textContent='Usuário ou senha incorretos.';return;}
+  document.getElementById('login-err').style.display='none';
+  // Verifica se precisa trocar senha
+  if(found.trocarSenha==='sim'){
+    currentUser=found;
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('trocar-senha-screen').classList.remove('hidden');
+    return;
+  }
+  entrarNoApp(found);
+}
+
+async function confirmarTrocaSenha(){
+  var nova=document.getElementById('ns-nova').value;
+  var conf=document.getElementById('ns-conf').value;
+  var errNs=document.getElementById('err-ns');
+  var errNs2=document.getElementById('err-ns2');
+  var msg=document.getElementById('ns-msg');
+  errNs.style.display='none';errNs2.style.display='none';
+  var senhaErro=validarSenha(nova);
+  if(senhaErro){errNs.textContent=senhaErro;errNs.style.display='block';return;}
+  if(nova!==conf){errNs2.style.display='block';return;}
+  var btn=document.getElementById('btn-ns');
+  btn.disabled=true;btn.textContent='Salvando...';
+  var r=await apiCall('trocarSenha',{user:currentUser.user,senhaAtual:currentUser.pass,novaSenha:nova});
+  btn.disabled=false;btn.textContent='Salvar nova senha →';
+  if(r.ok){
+    currentUser.pass=nova;currentUser.trocarSenha='nao';
+    // Atualiza local
+    var idx=usuarios.findIndex(function(u){return u.user===currentUser.user;});
+    if(idx>=0){usuarios[idx].pass=nova;usuarios[idx].trocarSenha='nao';sv('bpj_u',usuarios);}
+    document.getElementById('trocar-senha-screen').classList.add('hidden');
+    entrarNoApp(currentUser);
+    toast2('Senha alterada com sucesso! ✅');
+  } else {msg.style.display='block';msg.style.color='#e74c3c';msg.textContent='❌ '+(r.erro||'Erro ao trocar senha');}
+}
+
+async function entrarNoApp(found){
+  currentUser=found;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('trocar-senha-screen').classList.add('hidden');
+  document.getElementById('app-wrap').style.display='flex';
+  var rl=found.role==='proprietario'?' · Proprietário 👑':found.role==='gerente'?' · Gerente':'';
+  document.getElementById('header-user').textContent=found.nome+rl;
+  var isPriv=found.role==='gerente'||found.role==='proprietario';
+  document.getElementById('sec-funcionarios').style.display=isPriv?'block':'none';
+  document.getElementById('sec-pendentes').style.display=isPriv?'block':'none';
+  showSync('Carregando registros...');
+  var rr=await apiCall('listarRegistros');
+  if(rr.ok&&rr.dados){
+    registros=rr.dados.map(function(row){return{id:row['ID'],colaboradorId:row['COLABORADOR_ID'],colaborador:row['COLABORADOR'],animal:row['ANIMAL'],peca:row['PECA'],pesoBruto:parseFloat(row['PESO_BRUTO'])||0,destino:row['DESTINO'],nfNumero:row['NF_NUMERO'],nfFornecedor:row['NF_FORNECEDOR'],cortes:Array.isArray(row['CORTES_JSON'])?row['CORTES_JSON']:[],perdas:row['PERDAS_JSON']||{},aproveitamento:row['APROVEITAMENTO']||0,obs:row['OBS']||'',dataHora:row['DATA_HORA']||new Date().toISOString()};});
+    sv('bpj_r',registros);
+  }
+  hideSync();
+  if(isPriv)carregarPendentes();
+  novoRegistro();showPage('novo');
+}
+
+document.getElementById('l-pass').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+document.getElementById('l-user').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('l-pass').focus();});
+
+// ── ENCERRAR ──
+function confirmarEncerrar(){
+  var hoje=new Date().toISOString().slice(0,10);
+  var meus=registros.filter(function(r){return String(r.colaboradorId)===String(currentUser.id)&&r.dataHora&&r.dataHora.startsWith(hoje);});
+  var pt=meus.reduce(function(s,r){return s+(r.pesoBruto||0);},0);
+  var avg=meus.length?(meus.reduce(function(s,r){return s+parseFloat(r.aproveitamento||0);},0)/meus.length).toFixed(1):'—';
+  document.getElementById('resumo-turno').innerHTML='👤 <b>'+currentUser.nome+'</b><br>📅 '+new Date().toLocaleDateString('pt-BR')+'<br>🔪 '+meus.length+' registro(s) no turno<br>⚖️ '+pt.toFixed(2)+' kg<br>✅ Aproveit. médio: '+avg+'%';
+  document.getElementById('modal-encerrar').classList.remove('hidden');
+}
+function encerrarTurno(){
+  fecharModal('modal-encerrar');currentUser=null;
+  document.getElementById('app-wrap').style.display='none';
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('l-user').value='';document.getElementById('l-pass').value='';
+  toast2('Turno encerrado. Até logo! 👋','info');
+}
+
+// ── PÁGINAS ──
+function showPage(p){
+  document.querySelectorAll('.page').forEach(function(x){x.classList.remove('active');});
+  document.querySelectorAll('.nav-btn').forEach(function(x){x.classList.remove('active');});
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+  if(p==='registros'){updateMetrics();renderLista();}
+  if(p==='relatorio'){renderFuncLista();if(currentUser&&(currentUser.role==='gerente'||currentUser.role==='proprietario'))carregarPendentes();}
+}
+
+// ── WIZARD ──
+function nextStep(n){
+  if(n===1&&!form.animal){toast2('Selecione o animal!','error');return;}
+  if(n===2){form.peca=document.getElementById('nome-peca').value.trim();form.pesoBruto=parseFloat(document.getElementById('peso-bruto').value)||0;form.destino=document.getElementById('destino').value;if(!form.peca){toast2('Selecione ou digite a peça!','error');return;}if(!form.pesoBruto){toast2('Informe o peso bruto!','error');return;}if(!form.destino){toast2('Selecione o destino!','error');return;}}
+  if(n===3){form.nfNumero=document.getElementById('nf-numero').value.trim();form.nfFornecedor=document.getElementById('nf-fornecedor').value.trim();}
+  document.getElementById('step-'+currentStep).classList.remove('active');
+  document.getElementById('dot-'+currentStep).classList.remove('active');
+  document.getElementById('dot-'+currentStep).classList.add('done');
+  currentStep=n;
+  document.getElementById('step-'+n).classList.add('active');
+  document.getElementById('dot-'+n).classList.add('active');
+  if(n===3)renderCortesLista();
+  window.scrollTo(0,0);
+}
+function selectAnimal(a){form.animal=a;['Boi','Cordeiro','Frango','Peixe'].forEach(function(x){document.getElementById('btn-'+x.toLowerCase()).classList.remove('selected');});document.getElementById('btn-'+a.toLowerCase()).classList.add('selected');}
+function selecionarPeca(n,el){document.getElementById('nome-peca').value=n;document.querySelectorAll('#pecas-grid .big-btn').forEach(function(b){b.classList.remove('selected');});if(el)el.classList.add('selected');}
+function selecionarDestino(n,el){document.getElementById('destino').value=n;document.querySelectorAll('#destino-grid .big-btn').forEach(function(b){b.classList.remove('selected');});if(el)el.classList.add('selected');}
+
+// ── CORTES ──
+function renderCortesLista(){var el=document.getElementById('cortes-lista');if(!tempCortes.length){el.innerHTML='';return;}el.innerHTML=tempCortes.map(function(c,i){return'<div class="corte-item"><div class="ci-info"><div class="ci-nome">'+c.tipo+'</div><div class="ci-det">'+c.peso+' kg · '+c.qtd+' peça'+(c.qtd>1?'s':'')+'</div></div><button class="ci-del" onclick="removeCorte('+i+')">✕</button></div>';}).join('');}
+function addCorte(){var tipo=document.getElementById('c-tipo').value.trim(),peso=parseFloat(document.getElementById('c-peso').value)||0,qtd=parseInt(document.getElementById('c-qtd').value)||1;if(!tipo||!peso){toast2('Preencha tipo e peso!','error');return;}tempCortes.push({tipo:tipo,peso:peso,qtd:qtd});document.getElementById('c-tipo').value='';document.getElementById('c-peso').value='';document.getElementById('c-qtd').value='';renderCortesLista();calcAprv();toast2('Corte adicionado ✓');}
+function removeCorte(i){tempCortes.splice(i,1);renderCortesLista();calcAprv();}
+function calcAprv(){var pb=parseFloat(document.getElementById('peso-bruto').value)||0;if(!pb){document.getElementById('aprv-card').style.display='none';return;}var p=(parseFloat(document.getElementById('perda-osso').value)||0)+(parseFloat(document.getElementById('perda-gord').value)||0)+(parseFloat(document.getElementById('perda-out').value)||0);var pct=Math.max(0,Math.min(100,((pb-p)/pb)*100));document.getElementById('aprv-card').style.display='block';document.getElementById('aprv-num').textContent=pct.toFixed(1)+'%';document.getElementById('aprv-fill').style.width=pct.toFixed(1)+'%';}
+
+// ── SALVAR ──
+async function salvar(){
+  if(!tempCortes.length){toast2('Adicione pelo menos um corte!','error');return;}
+  var perdas={osso:parseFloat(document.getElementById('perda-osso').value)||0,gordura:parseFloat(document.getElementById('perda-gord').value)||0,outros:parseFloat(document.getElementById('perda-out').value)||0};
+  var pb=parseFloat(document.getElementById('peso-bruto').value)||0;
+  var aprv=pb>0?(((pb-perdas.osso-perdas.gordura-perdas.outros)/pb)*100).toFixed(1):'0.0';
+  var reg={id:Date.now(),colaboradorId:currentUser.id,colaborador:currentUser.nome,animal:form.animal,peca:document.getElementById('nome-peca').value.trim(),pesoBruto:pb,destino:document.getElementById('destino').value,nfNumero:form.nfNumero||'',nfFornecedor:form.nfFornecedor||'',cortes:tempCortes.slice(),perdas:perdas,aproveitamento:aprv,obs:document.getElementById('obs').value.trim(),dataHora:new Date().toISOString()};
+  var btn=document.getElementById('btn-salvar');btn.disabled=true;btn.textContent='⟳ Salvando...';
+  registros.push(reg);sv('bpj_r',registros);
+  var r=await apiCall('salvarRegistro',{dados:reg});
+  btn.disabled=false;btn.textContent='✓ Salvar na Nuvem';
+  var nfInfo=reg.nfNumero?'📄 NF '+reg.nfNumero+' — '+(reg.nfFornecedor||'—')+'<br>':'';
+  document.getElementById('resumo-salvo').innerHTML='🐾 <b>'+reg.animal+'</b> — '+reg.peca+'<br>⚖️ '+reg.pesoBruto+' kg bruto<br>'+nfInfo+'🔪 '+reg.cortes.map(function(c){return c.tipo+' ('+c.peso+'kg)';}).join(', ')+'<br>📦 '+reg.destino+' · ✅ '+reg.aproveitamento+'% aproveit.<br>👤 '+reg.colaborador;
+  document.getElementById('salvo-status').textContent=r.ok?'Salvo na nuvem ☁️':'Salvo localmente (offline)';
+  nextStep(4);
+}
+
+function novoRegistro(){form={animal:''};tempCortes=[];['nome-peca','peso-bruto','obs','perda-osso','perda-gord','perda-out','c-tipo','c-peso','c-qtd','nf-numero','nf-fornecedor'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});document.getElementById('destino').value='';document.querySelectorAll('#destino-grid .big-btn,#pecas-grid .big-btn').forEach(function(b){b.classList.remove('selected');});['Boi','Cordeiro','Frango','Peixe'].forEach(function(x){document.getElementById('btn-'+x.toLowerCase()).classList.remove('selected');});document.getElementById('aprv-card').style.display='none';document.querySelectorAll('.step-dot').forEach(function(d,i){d.className='step-dot'+(i===0?' active':'');});document.querySelectorAll('.step').forEach(function(s,i){s.classList.toggle('active',i===0);});currentStep=0;window.scrollTo(0,0);}
+
+// ── REGISTROS ──
+function getVisible(){if(!currentUser)return[];if(currentUser.role==='proprietario'||currentUser.role==='gerente')return registros;return registros.filter(function(r){return String(r.colaboradorId)===String(currentUser.id);});}
+function updateMetrics(){var hoje=new Date().toISOString().slice(0,10),base=getVisible();var h=base.filter(function(r){return r.dataHora&&r.dataHora.startsWith(hoje);});document.getElementById('m-hoje').textContent=h.length;document.getElementById('m-total').textContent=base.length;document.getElementById('m-peso').textContent=base.reduce(function(s,r){return s+(r.pesoBruto||0);},0).toFixed(1);if(base.length){var avg=base.reduce(function(s,r){return s+parseFloat(r.aproveitamento||0);},0)/base.length;document.getElementById('m-aprv').textContent=avg.toFixed(1)+'%';}else document.getElementById('m-aprv').textContent='—';}
+function renderLista(){var fa=document.getElementById('f-animal').value,fd=document.getElementById('f-data').value;var list=getVisible().slice().reverse();if(fa)list=list.filter(function(r){return r.animal===fa;});if(fd)list=list.filter(function(r){return r.dataHora&&r.dataHora.startsWith(fd);});var el=document.getElementById('lista-registros');if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon">🥩</div>Nenhum registro encontrado</div>';return;}var emoji={Boi:'🐂',Cordeiro:'🐑',Frango:'🐔',Peixe:'🐟'};el.innerHTML=list.map(function(r){var dh=new Date(r.dataHora);var ct=Array.isArray(r.cortes)?r.cortes.map(function(c){return c.tipo+' '+c.peso+'kg';}).join(' · '):'—';return'<div class="reg-card"><div class="reg-top"><div class="reg-peca">'+(emoji[r.animal]||'🥩')+' '+r.peca+'</div><div class="reg-data">'+dh.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</div></div><div class="reg-meta">👤 '+r.colaborador+' · '+r.pesoBruto+' kg</div><div class="reg-cortes">'+ct+'</div><div class="tags"><span class="tag tag-animal">'+r.animal+'</span><span class="tag tag-dest">'+r.destino+'</span><span class="tag tag-aprv">'+r.aproveitamento+'%</span>'+(r.nfNumero?'<span class="tag tag-nf">NF '+r.nfNumero+'</span>':'')+'</div></div>';}).join('');}
+
+// ── RELATÓRIO ──
+async function carregarRelatorio(){
+  var ini=document.getElementById('rel-ini').value,fim=document.getElementById('rel-fim').value,colab=document.getElementById('rel-colab').value;
+  showSync('Carregando relatório...');
+  var r=await apiCall('relatorioGeral',{filtros:{ini:ini,fim:fim,colaborador:colab}});
+  hideSync();
+  if(!r.ok){toast2('Erro ao carregar relatório','error');return;}
+  relDados=r.dados;var d=r.dados;
+  var totalPeso=d.registros.reduce(function(s,r){return s+(parseFloat(r['PESO_BRUTO'])||0);},0);
+  var totalCortes=d.registros.reduce(function(s,r){return s+(Array.isArray(r['CORTES_JSON'])?r['CORTES_JSON'].length:0);},0);
+  var aprvs=d.registros.map(function(r){return parseFloat(r['APROVEITAMENTO'])||0;});
+  var avgAprv=aprvs.length?(aprvs.reduce(function(a,b){return a+b;},0)/aprvs.length).toFixed(1):'—';
+  document.getElementById('kpi-total').textContent=d.total;
+  document.getElementById('kpi-peso').textContent=totalPeso.toFixed(1)+'kg';
+  document.getElementById('kpi-aprv').textContent=avgAprv+'%';
+  document.getElementById('kpi-cortes').textContent=totalCortes;
+  var animKeys=Object.keys(d.porAnimal);
+  if(animKeys.length){
+    document.getElementById('rel-animais-sec').style.display='block';
+    document.getElementById('rel-animais').innerHTML=animKeys.map(function(a){var da=d.porAnimal[a];var avg=da.aprvs.length?(da.aprvs.reduce(function(x,y){return x+y;},0)/da.aprvs.length).toFixed(1):'—';var emoji={Boi:'🐂',Cordeiro:'🐑',Frango:'🐔',Peixe:'🐟'}[a]||'🥩';return'<div class="animal-row"><div><div style="font-size:14px;font-weight:500;color:var(--text)">'+emoji+' '+a+'</div><div style="font-size:12px;color:var(--text3)">'+da.registros+' reg. · '+da.pesoTotal.toFixed(1)+' kg</div></div><div style="text-align:right"><div style="font-family:Bebas Neue,sans-serif;font-size:20px;color:var(--amber2)">'+avg+'%</div><div style="font-size:10px;color:var(--text3)">aproveit.</div></div></div>';}).join('');
+  }
+  var colKeys=Object.keys(d.porColab);
+  if(colKeys.length){
+    document.getElementById('rel-colab-sec').style.display='block';
+    document.getElementById('rel-colabs').innerHTML=colKeys.map(function(nome){var dc=d.porColab[nome];var avg=dc.aprvs.length?(dc.aprvs.reduce(function(x,y){return x+y;},0)/dc.aprvs.length).toFixed(1):'—';return'<div class="colab-stat-card"><div class="csc-header"><div class="csc-name">👤 '+nome+'</div></div><div class="csc-stats"><div class="csc-stat"><div class="csc-stat-val">'+dc.registros+'</div><div class="csc-stat-label">registros</div></div><div class="csc-stat"><div class="csc-stat-val">'+dc.pesoTotal.toFixed(0)+'kg</div><div class="csc-stat-label">peso total</div></div><div class="csc-stat"><div class="csc-stat-val">'+avg+'%</div><div class="csc-stat-label">aproveit.</div></div></div><div class="csc-bar-wrap"><div class="csc-bar-fill" style="width:'+avg+'%"></div></div></div>';}).join('');
+    var sel=document.getElementById('rel-colab'),cur=sel.value;
+    sel.innerHTML='<option value="">Todos colaboradores</option>';
+    colKeys.forEach(function(n){sel.innerHTML+='<option value="'+n+'"'+(n===cur?' selected':'')+'>'+n+'</option>';});
+  }
+}
+
+// ── PENDENTES ──
+async function carregarPendentes(){
+  var r=await apiCall('listarPendentes');
+  if(!r.ok)return;
+  var el=document.getElementById('lista-pendentes');
+  if(!r.dados||!r.dados.length){el.innerHTML='<div class="empty"><div class="empty-icon">✅</div>Nenhum cadastro pendente</div>';return;}
+  el.innerHTML=r.dados.map(function(p){
+    var dt=p['DATA_SOLICITACAO']?new Date(p['DATA_SOLICITACAO']).toLocaleString('pt-BR'):'—';
+    return'<div class="pendente-card"><div class="pendente-nome">'+p['NOME']+'</div><div class="pendente-sub">@'+p['USER']+' · Cargo: '+(p['CARGO']||'—')+'<br>Nº Vínculo: '+(p['NR_VINCULO']||'—')+' · WhatsApp: '+(p['WHATSAPP']||'—')+'<br>Solicitado: '+dt+'</div><div class="pendente-actions"><button class="btn-aprovar" onclick="aprovar(\''+p['ID']+'\')">✅ Aprovar</button><button class="btn-rejeitar" onclick="rejeitar(\''+p['ID']+'\')">❌ Rejeitar</button></div></div>';
+  }).join('');
+}
+async function aprovar(id){showSync('Aprovando...');var r=await apiCall('aprovarCadastro',{id:id});hideSync();if(r.ok){toast2('✅ Cadastro aprovado!');carregarPendentes();}else toast2('Erro: '+(r.erro||'falha'),'error');}
+async function rejeitar(id){if(!confirm('Rejeitar este cadastro?'))return;showSync('Rejeitando...');var r=await apiCall('rejeitarCadastro',{id:id});hideSync();if(r.ok){toast2('Cadastro rejeitado.','info');carregarPendentes();}else toast2('Erro','error');}
+
+// ── FUNCIONÁRIOS ──
+function renderFuncLista(){
+  var isPriv=currentUser&&(currentUser.role==='gerente'||currentUser.role==='proprietario');
+  if(!isPriv)return;
+  var el=document.getElementById('func-lista');
+  var badge=currentUser.role==='proprietario'?'<div style="background:var(--amber-dim2);border:1px solid var(--amber);border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:10px;font-size:13px;color:var(--amber2);">👑 Proprietário — acesso total</div>':'';
+  el.innerHTML=badge+usuarios.map(function(u,i){
+    var rl=u.role==='gerente'?'Gerente':'Funcionário';
+    var rc=u.role==='gerente'?'role-admin':'role-func';
+    var wpp2=u.whatsapp?u.whatsapp.toString().replace(/\D/g,''):'';
+    var wppLink2=wpp2?'<a href="https://wa.me/55'+wpp2+'" target="_blank" class="btn-icon" title="WhatsApp de '+u.nome+'">📱</a>':'';
+    var btnSenha2=wpp2?'<button class="btn-icon" title="Enviar senha por WhatsApp" onclick="enviarSenhaWhats('+i+')">🔑</button>':'';
+    return'<div class="func-row"><div class="func-info"><div class="fname">'+u.nome+'</div><div class="frole">@'+u.user+(u.cargo?' · '+u.cargo:'')+(u.nrVinculo?' · Nº'+u.nrVinculo:'')+' · <span class="role-badge '+rc+'">'+rl+'</span></div></div><div class="func-actions">'+wppLink2+btnSenha2+'<button class="btn-icon" onclick="abrirModalFunc('+i+')">✏️</button>'+(String(u.id)!==String(currentUser.id)?'<button class="btn-icon" onclick="removeFunc('+i+')">🗑</button>':'')+'</div></div>';
+  }).join('');
+}
+function abrirModalFunc(idx){
+  editFuncId=idx;
+  if(idx!==null){var u=usuarios[idx];document.getElementById('modal-func-title').textContent='Editar Funcionário';document.getElementById('mf-nome').value=u.nome;document.getElementById('mf-cargo').value=u.cargo||'';document.getElementById('mf-vinculo').value=u.nrVinculo||'';document.getElementById('mf-whatsapp').value=u.whatsapp||'';document.getElementById('mf-user').value=u.user;document.getElementById('mf-pass').value=u.pass;document.getElementById('mf-role').value=u.role;}
+  else{document.getElementById('modal-func-title').textContent='Cadastrar Funcionário';['mf-nome','mf-cargo','mf-vinculo','mf-whatsapp','mf-user','mf-pass'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('mf-role').value='funcionario';}
+  document.getElementById('modal-func').classList.remove('hidden');
+}
+async function salvarFunc(){
+  var nome=document.getElementById('mf-nome').value.trim(),cargo=document.getElementById('mf-cargo').value.trim(),vinculo=document.getElementById('mf-vinculo').value.trim(),whatsapp=document.getElementById('mf-whatsapp').value.replace(/\D/g,''),user=document.getElementById('mf-user').value.trim().toLowerCase(),pass=document.getElementById('mf-pass').value,role=document.getElementById('mf-role').value;
+  if(!nome||!user||!pass){toast2('Preencha todos os campos!','error');return;}
+  var senhaErro=validarSenha(pass);
+  if(senhaErro){toast2(senhaErro,'error');return;}
+  if(usuarios.find(function(u,i){return u.user===user&&i!==editFuncId;})){toast2('Usuário já existe!','error');return;}
+  if(editFuncId!==null)usuarios[editFuncId]=Object.assign({},usuarios[editFuncId],{nome:nome,cargo:cargo,nrVinculo:vinculo,whatsapp:whatsapp,user:user,pass:pass,role:role});
+  else usuarios.push({id:Date.now(),nome:nome,cargo:cargo,nrVinculo:vinculo,whatsapp:whatsapp,user:user,pass:pass,role:role,trocarSenha:'nao'});
+  sv('bpj_u',usuarios);
+  showSync('Salvando na nuvem...');await apiCall('salvarUsuarios',{dados:usuarios});hideSync();
+  fecharModal('modal-func');renderFuncLista();toast2(editFuncId!==null?'Atualizado ✓':'Cadastrado ✓');
+}
+async function removeFunc(idx){if(!confirm('Remover '+usuarios[idx].nome+'?'))return;usuarios.splice(idx,1);sv('bpj_u',usuarios);showSync('Atualizando...');await apiCall('salvarUsuarios',{dados:usuarios});hideSync();renderFuncLista();toast2('Funcionário removido');}
+
+// ── EXPORT ──
+function exportarRelatorio(){
+  var base=relDados?relDados.registros:getVisible();
+  if(!base.length){toast2('Carregue o relatório primeiro!','error');return;}
+  var dtArq=new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+  var h=['Data','Hora','Colaborador','Animal','Peça','Peso Bruto kg','Destino','NF','Fornecedor','Cortes','Osso kg','Gord. kg','Outros kg','Aproveit. %','Obs'];
+  var rows=[h];
+  base.forEach(function(reg){
+    var dh=new Date(reg['DATA_HORA']||reg.dataHora);
+    var cortes=Array.isArray(reg['CORTES_JSON']||reg.cortes)?(reg['CORTES_JSON']||reg.cortes).map(function(c){return c.tipo+' '+c.peso+'kg×'+c.qtd;}).join(', '):'';
+    var perdas=reg['PERDAS_JSON']||reg.perdas||{};
+    rows.push([dh.toLocaleDateString('pt-BR'),dh.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),reg['COLABORADOR']||reg.colaborador,reg['ANIMAL']||reg.animal,reg['PECA']||reg.peca,reg['PESO_BRUTO']||reg.pesoBruto,reg['DESTINO']||reg.destino,reg['NF_NUMERO']||reg.nfNumero,reg['NF_FORNECEDOR']||reg.nfFornecedor,cortes,perdas.osso||0,perdas.gordura||0,perdas.outros||0,reg['APROVEITAMENTO']||reg.aproveitamento,reg['OBS']||reg.obs]);
+  });
+  var wb=XLSX.utils.book_new();
+  var ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:11},{wch:7},{wch:18},{wch:10},{wch:18},{wch:12},{wch:12},{wch:9},{wch:20},{wch:30},{wch:9},{wch:9},{wch:9},{wch:12},{wch:20}];
+  XLSX.utils.book_append_sheet(wb,ws,'Registros');XLSX.writeFile(wb,'Relatorio_BPJ_'+dtArq+'.xlsx');toast2('Excel exportado! 📊');
+}
+
+// ── ENVIAR SENHA VIA WHATSAPP (pelo gerente) ──
+async function enviarSenhaWhats(idx){
+  var u=usuarios[idx];
+  if(!confirm('Gerar nova senha temporária para '+u.nome+' e abrir WhatsApp?'))return;
+  showSync('Gerando senha temporária...');
+  var r=await apiCall('recuperarSenha',{user:u.user});
+  hideSync();
+  if(r.ok){
+    var wpp=r.whatsapp.replace(/\D/g,'');
+    var senha=r.senhaTmp||'';
+    var texto='Olá '+u.nome+'! Sua senha temporária no *BPJ Cortes* é: *'+senha+'*\n\nAo entrar no sistema, você será obrigado a criar uma nova senha pessoal.';
+    var url='https://wa.me/55'+wpp+'?text='+encodeURIComponent(texto);
+    window.open(url,'_blank');
+    toast2('WhatsApp aberto com a senha de '+u.nome+' ✅');
+  } else {
+    toast2('Erro: '+(r.erro||'falha'),'error');
+  }
+}
+
+// ── UTILS ──
+function fecharModal(id){document.getElementById(id).classList.add('hidden');}
+function toast2(msg,type){var t=document.getElementById('toast');t.textContent=msg;t.className='toast'+(type?' '+type:'');t.classList.add('show');if(toastTmr)clearTimeout(toastTmr);toastTmr=setTimeout(function(){t.classList.remove('show');},3200);}
+</script>
+</body>
+</html>
